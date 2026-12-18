@@ -73,6 +73,14 @@ PATH_SUMMER_DAY_GIVE_SCORE = "/chatglm/member-api/member/summer_day_give_score"
 PATH_TASK_CENTER = "/chatglm/agent-api/task/center"
 PATH_TASK_CLICK = "/chatglm/agent-api/task/click"
 PATH_TASK_COMPLETE = "/chatglm/agent-api/task/complete"
+CATEGORY_LABELS = {
+    "daily": "每日任务",
+    "newbie": "新手任务",
+    "weekly": "每周任务",
+    "growth": "成长任务",
+    "invite": "邀请任务",
+    "member": "会员任务",
+}
 
 BEIJING = timezone(timedelta(hours=8))
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -617,20 +625,73 @@ class ChatGLMClient:
             message = "%s：完成 %d 个，+%d 积分" % (label, claimed, points)
         return claimed, points, message
 
+    def settle_all_tasks(self, center, skip_newbie=False):
+        """遍历任务中心全部分类（每日/新手/每周/成长/邀请等），逐项结算。"""
+        categories = center.get("categories") if isinstance(center, dict) else None
+        if not isinstance(categories, list) or not categories:
+            return 0, 0, ["任务中心：当前没有任务"]
+        onboarding = self.state.setdefault("onboarding", {})
+        total_claimed = 0
+        total_points = 0
+        messages = []
+        for category in categories:
+            if not isinstance(category, dict):
+                continue
+            code = str(category.get("code") or "").strip()
+            label = CATEGORY_LABELS.get(code, code or "任务")
+            if code == "newbie" and skip_newbie:
+                messages.append("%s：已按 --skip-newbie 跳过" % label)
+                continue
+            if code == "newbie" and onboarding.get(self.key):
+                messages.append("%s：此前已完成" % label)
+                continue
+            claimed, points, message = self.settle_tasks(category, label)
+            total_claimed += claimed
+            total_points += points
+            messages.append(message)
+            if code == "newbie":
+                try:
+                    refresh = self.task_center()
+                    after = self.category(refresh, code) or {}
+                    progress = after.get("progress") or {}
+                    done = int(progress.get("done") or 0)
+                    total = int(progress.get("total") or 0)
+                except Exception:
+                    done, total = 0, 0
+                if total > 0 and done >= total:
+                    onboarding[self.key] = {
+                        "settled_at": int(time.time()),
+                        "claimed": claimed,
+                    }
+                    try:
+                        save_json(STATE_FILE, self.state)
+                    except Exception as exc:
+                        messages.append("新手任务状态保存失败：%s" % str(exc)[:60])
+        return total_claimed, total_points, messages
+
     def query_snapshot(self):
         balance, member = self.query_balance()
         center = self.task_center()
-        daily = self.category(center, "daily") or {}
-        newbie = self.category(center, "newbie") or {}
-        return (
-            "余额 %s | 每日任务 %s/%s | 新手任务 %s/%s"
-            % (
-                balance if balance is not None else "?",
-                (daily.get("progress") or {}).get("done", "?"),
-                (daily.get("progress") or {}).get("total", "?"),
-                (newbie.get("progress") or {}).get("done", "?"),
-                (newbie.get("progress") or {}).get("total", "?"),
+        parts = []
+        for category in center.get("categories") or []:
+            if not isinstance(category, dict):
+                continue
+            code = str(category.get("code") or "").strip()
+            label = CATEGORY_LABELS.get(code, code or "任务")
+            progress = category.get("progress") or {}
+            parts.append(
+                "%s %s/%s"
+                % (
+                    label,
+                    progress.get("done", "?"),
+                    progress.get("total", "?"),
+                )
             )
+        if not parts:
+            parts.append("任务中心 0/0")
+        return "余额 %s | %s" % (
+            balance if balance is not None else "?",
+            " | ".join(parts),
         )
 
 
@@ -647,37 +708,14 @@ def run_account(client, query_only=False, skip_newbie=False):
     bonus_ok, bonus_message = client.claim_bonus()
     messages.append(bonus_message)
 
-    center = client.task_center()
-    daily = client.category(center, "daily")
-    if daily:
-        _, _, message = client.settle_tasks(daily, "每日任务")
-        messages.append(message)
-    else:
-        messages.append("每日任务：当前没有任务")
-
-    if not skip_newbie:
-        onboarding = client.state.setdefault("onboarding", {})
-        if not onboarding.get(client.key):
-            newbie = client.category(center, "newbie")
-            if newbie:
-                claimed, _, message = client.settle_tasks(newbie, "新手任务")
-                messages.append(message)
-                refresh = client.task_center()
-                after = client.category(refresh, "newbie") or {}
-                progress = after.get("progress") or {}
-                try:
-                    done = int(progress.get("done") or 0)
-                    total = int(progress.get("total") or 0)
-                except Exception:
-                    done, total = 0, 0
-                if total > 0 and done >= total:
-                    onboarding[client.key] = {
-                        "settled_at": int(time.time()),
-                        "claimed": claimed,
-                    }
-                    save_json(STATE_FILE, client.state)
-            else:
-                messages.append("新手任务：当前没有任务")
+    try:
+        center = client.task_center()
+        _, _, task_messages = client.settle_all_tasks(
+            center, skip_newbie=skip_newbie
+        )
+        messages.extend(task_messages)
+    except Exception as exc:
+        messages.append("任务中心：%s" % str(exc)[:120])
 
     try:
         balance, _ = client.query_balance()

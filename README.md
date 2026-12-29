@@ -6,7 +6,7 @@
 
 **智谱清言每日登录积分、活动、每日任务与新手任务自动化，包含客户端登录态读取、令牌续期、积分回读和多账号汇总。**
 
-> 当前版本：**v1.0.2**（2026-11-04） · 脚本逻辑：**v1.0.1** · 核心能力：签到、活动、任务结算、余额回读
+> 当前版本：**v1.0.3**（2026-12-29） · 核心能力：签到、活动、任务中心全分类结算、浏览器指纹请求头、余额回读
 
 [简体中文](README.md) · [English](docs/README.en.md) · [繁體中文](docs/README.zh-Hant.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Português (BR)](docs/README.pt-BR.md)
 
@@ -295,7 +295,7 @@ ChatGLM-Daily/
 <a id="release"></a>
 ## 📦 版本与发布
 
-- 当前发布版：`v1.0.2`，文档发行版；签到脚本逻辑为 `v1.0.1`。
+- 当前发布版：`v1.0.3`，任务中心全分类结算 + 请求头指纹与网页端对齐（Edge 143）。
 - 历史版本保留在 [Releases](https://github.com/L0NE-6/ChatGLM-Daily/releases)。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 

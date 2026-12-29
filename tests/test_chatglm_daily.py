@@ -94,5 +94,24 @@ class ChatGLMTaskCenterTests(unittest.TestCase):
         self.assertIn("当前积分 10", message)
 
 
+class ChatGLMHeaderFingerprintTests(unittest.TestCase):
+    def test_headers_carry_consistent_edge_fingerprint(self):
+        headers = MODULE.build_headers("tok", "device-1")
+        self.assertIn("Edg/143.0.0.0", headers["User-Agent"])
+        self.assertIn('v="143"', headers["Sec-Ch-Ua"])
+        self.assertEqual('"Windows"', headers["Sec-Ch-Ua-Platform"])
+        self.assertEqual("?0", headers["Sec-Ch-Ua-Mobile"])
+        self.assertEqual("same-origin", headers["Sec-Fetch-Site"])
+        self.assertEqual("browser_extension", headers["X-App-Fr"])
+        self.assertEqual("zh", headers["X-Lang"])
+        self.assertEqual("device-1", headers["X-Device-Id"])
+        self.assertEqual("2.0.7", headers["X-App-Version"])
+        self.assertEqual(32, len(headers["X-Request-Id"]))
+        self.assertEqual("Bearer tok", headers["Authorization"])
+        # 每个请求的 X-Request-Id 都不同
+        other = MODULE.build_headers("tok", "device-1")
+        self.assertNotEqual(headers["X-Request-Id"], other["X-Request-Id"])
+
+
 if __name__ == "__main__":
     unittest.main()

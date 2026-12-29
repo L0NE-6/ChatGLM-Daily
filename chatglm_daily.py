@@ -57,10 +57,11 @@ SIGN_SECRET_TEST = "befbc3fe57555ffa1daaf52b39be0fbe"
 APP_VERSION = "2.0.7"
 APP_PLATFORM = "pc"
 APP_NAME = "chatglm"
+# 与网页端指纹自洽（Edge 143 Windows）：UA 与 Sec-Ch-Ua 的 Edge 版本保持一致
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/146.0.0.0 Safari/537.36"
+    "Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"
 )
 
 PATH_REFRESH = "/chatglm/user-api/user/refresh"
@@ -298,11 +299,26 @@ def build_headers(token, device_id):
     ).hexdigest()
     headers = {
         "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6",
         "Content-Type": "application/json;charset=utf-8",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "Priority": "u=1, i",
+        "Sec-Ch-Ua": '"Microsoft Edge";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+        "Sec-Ch-Ua-Mobile": "?0",
+        "Sec-Ch-Ua-Platform": '"Windows"',
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-origin",
         "App-Name": APP_NAME,
-        "X-Device-Id": device_id,
+        "X-App-Fr": "browser_extension",
         "X-App-Platform": APP_PLATFORM,
         "X-App-Version": APP_VERSION,
+        "X-Lang": "zh",
+        "X-Device-Brand": "",
+        "X-Device-Id": device_id,
+        "X-Device-Model": "",
+        "X-Request-Id": uuid.uuid4().hex,
         "X-Timestamp": timestamp,
         "X-Nonce": nonce,
         "X-Sign": sign,

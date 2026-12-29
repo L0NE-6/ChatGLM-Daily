@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.0.3（2026-12-29）
+
+- 任务中心补全（承接 2026-12-18 代码提交）：`settle_all_tasks` 遍历任务中心全部分类（每日/新手/每周/成长/邀请/会员），逐项 `click → complete` 结算；`--query` 快照展示所有分类进度。
+- 请求头指纹与网页端对齐：`User-Agent` 改为 Edge 143（`Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0`），补 `Sec-Ch-Ua`（Edge 143）/`Sec-Ch-Ua-Mobile`/`Sec-Ch-Ua-Platform`/`Sec-Fetch-*`/`Accept-Language`/`X-App-Fr`/`X-Lang`/`X-Device-Brand`/`X-Device-Model`/`X-Request-Id` 等浏览器请求头；签名相关头不变。
+- 测试：新增请求头指纹回归，测试总数 4 项；`pytest` 通过。
+
 ## v1.0.2（2026-11-04）
 
 - 文档发行版：同步首屏使用边界、反收费/反搬运声明、`NOTICE.md`、微信/支付宝赞赏码防诈骗提醒与六语导航。
